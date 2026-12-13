@@ -43,9 +43,10 @@
 
   // Script format, one command per line:
   //   hold w      -> keep w pressed for the whole loop
+  //   hold Shift 3s -> hold Shift for 3 seconds, then release (also 3000 / 3000ms / 1.5s)
   //   press Space -> tap a key
   //   down Shift / up Shift
-  //   wait 2000   -> milliseconds
+  //   wait 2000   -> milliseconds (also 2s)
   function parse(script) {
     return script.split(/\n|;/).map((l) => l.replace(/\s#.*$/, "").trim()).filter((l) => l && !l.startsWith("#"))
       .map((l) => { const [cmd, ...rest] = l.split(/\s+/); return { cmd: cmd.toLowerCase(), arg: rest.join(" ") }; });
@@ -60,12 +61,30 @@
     for (const name in holdTimers) { clearInterval(holdTimers[name]); fire("keyup", name); delete holdTimers[name]; }
   }
 
+  // "3000" / "3000ms" -> 3000, "1.5s" -> 1500, anything else -> null
+  function ms(t) {
+    const m = /^(\d+(?:\.\d+)?)(ms|s)?$/i.exec(t || "");
+    return m ? Math.round(parseFloat(m[1]) * (m[2] && m[2].toLowerCase() === "s" ? 1000 : 1)) : null;
+  }
+  // "hold Shift 3s" -> { key: "Shift", dur: 3000 }; "hold w" -> { key: "w", dur: null }
+  function holdArgs(arg) {
+    const parts = arg.split(/\s+/), dur = parts.length > 1 ? ms(parts[parts.length - 1]) : null;
+    return { key: dur === null ? arg : parts.slice(0, -1).join(" "), dur };
+  }
+  async function timedHold(name, dur) {
+    fire("keydown", name);
+    const end = Date.now() + dur;
+    while (running && Date.now() < end) { await sleep(Math.min(50, end - Date.now())); if (running && Date.now() < end) fire("keydown", name, true); }
+    fire("keyup", name);
+  }
+
   async function run(script) {
     const steps = parse(script);
     if (!steps.length) return;
     running = true;
-    steps.filter((s) => s.cmd === "hold").forEach((s) => startHold(s.arg));
-    const body = steps.filter((s) => s.cmd !== "hold");
+    const isTimed = (s) => s.cmd === "hold" && holdArgs(s.arg).dur !== null;
+    steps.filter((s) => s.cmd === "hold" && !isTimed(s)).forEach((s) => startHold(s.arg));
+    const body = steps.filter((s) => s.cmd !== "hold" || isTimed(s));
     while (running) {
       if (!body.length) { await sleep(100); continue; }
       for (const s of body) {
@@ -73,7 +92,8 @@
         if (s.cmd === "press") { fire("keydown", s.arg); await sleep(30); fire("keyup", s.arg); }
         else if (s.cmd === "down") fire("keydown", s.arg);
         else if (s.cmd === "up") fire("keyup", s.arg);
-        else if (s.cmd === "wait") await sleep(parseInt(s.arg, 10) || 0);
+        else if (s.cmd === "wait") await sleep(ms(s.arg) || 0);
+        else if (s.cmd === "hold") { const h = holdArgs(s.arg); await timedHold(h.key, h.dur); }
         await sleep(10);
       }
     }

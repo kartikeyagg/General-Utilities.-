@@ -14,7 +14,7 @@ Record key combinations and loop them with a toggle.
   hold w        # w held down the whole loop
   press Space
   wait 2000
-  press Shift
+  hold Shift 3s # hold Shift for 3 seconds, then release
   ```
 - Flip the **Loop** toggle (or press `Alt+Shift+L`). A green `ON` badge shows while looping.
 - Shortcuts can be changed in `about:addons` → ⚙️ → **Manage Extension Shortcuts**.
@@ -23,7 +23,16 @@ Record key combinations and loop them with a toggle.
 - Errors appear in red in the popup. Recording/looping can't run on `about:` pages or addons.mozilla.org.
 - "No keys were captured": click inside the page first so it has keyboard focus.
 
-Commands: `hold <key>`, `press <key>`, `down <key>`, `up <key>`, `wait <ms>`. Lines starting with `#` are comments.
+Commands:
+
+| Command | Meaning |
+|---|---|
+| `hold <key>` | keep key down for the whole loop |
+| `hold <key> <time>` | hold key for that long, then release (e.g. `hold Shift 3s`, `hold Shift 2500`, `hold Shift 1.5s`) |
+| `press <key>` | tap a key |
+| `down <key>` / `up <key>` | press / release separately |
+| `wait <time>` | pause; `2000`, `2000ms` or `2s` |
+ Lines starting with `#` are comments.
 
 ## Limitation
 Keys are sent as synthetic browser events (`isTrusted = false`). Most web pages/apps accept them; some games and sites ignore untrusted events.

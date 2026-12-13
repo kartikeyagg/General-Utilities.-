@@ -25,7 +25,7 @@
     <button id="del" style="flex:0 0 32px">✕</button>
   </div>
   <input id="name" placeholder="Macro name">
-  <textarea id="script" placeholder="hold w&#10;press Space&#10;wait 2000&#10;press Shift"></textarea>
+  <textarea id="script" placeholder="hold w&#10;press Space&#10;wait 2000&#10;hold Shift 3s"></textarea>
   <div class="row">
     <button id="rec">● Record</button>
     <button id="save">Save</button>
@@ -35,7 +35,7 @@
     <label class="switch"><input type="checkbox" id="loop"><span class="slider"></span></label>
   </div>
   <div id="err" style="color:#d33;min-height:1em"></div>
-  <small>Commands: hold, press, down, up, wait &lt;ms&gt;. Shortcuts: Alt+Shift+L loop, Alt+Shift+R record</small>
+  <small>Commands: hold, hold &lt;key&gt; 3s, press, down, up, wait 2s. Shortcuts: Alt+Shift+L loop, Alt+Shift+R record</small>
   <script src="popup.js"></script>
 </body>
 </html>
