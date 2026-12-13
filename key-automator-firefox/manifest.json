@@ -1,9 +1,9 @@
 {
   "manifest_version": 2,
   "name": "Key Automator",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Record key combinations and loop them automatically with a toggle.",
-  "permissions": ["storage", "tabs", "activeTab"],
+  "permissions": ["storage", "tabs", "activeTab", "<all_urls>"],
   "background": { "scripts": ["background.js"] },
   "content_scripts": [
     { "matches": ["<all_urls>"], "js": ["content.js"], "all_frames": true, "run_at": "document_start" }
@@ -13,6 +13,10 @@
     "toggle-loop": {
       "suggested_key": { "default": "Alt+Shift+L" },
       "description": "Start/stop looping the selected macro"
+    },
+    "toggle-record": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Start/stop recording keys"
     }
   },
   "browser_specific_settings": { "gecko": { "id": "key-automator@general-utilities" } }

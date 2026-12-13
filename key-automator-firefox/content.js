@@ -14,7 +14,7 @@
   };
   const held = new Set();   // modifiers currently down
   const holdTimers = {};    // keys held for the whole loop (auto-repeat)
-  let running = false, recording = false, recStart = 0, recLast = 0, recEvents = [];
+  let running = false;
 
   function keyInfo(name) {
     const n = NAMED[name.toLowerCase()];
@@ -84,39 +84,25 @@
     [...held].forEach((k) => fire("keyup", k));
   }
 
-  // ---- Recording (only real, trusted key presses) ----
+  // ---- Recording: forward real (trusted) key presses to the background ----
+  let recording = false;
   const nameOf = (e) => (e.key === " " ? "Space" : e.key);
   function onRec(e) {
     if (!recording || !e.isTrusted || e.repeat) return;
-    const now = performance.now();
-    recEvents.push({ type: e.type, key: nameOf(e), gap: Math.round(now - recLast) });
-    recLast = now;
+    browser.runtime.sendMessage({ action: "key", type: e.type, key: nameOf(e) }).catch(() => {});
   }
   window.addEventListener("keydown", onRec, true);
   window.addEventListener("keyup", onRec, true);
-
-  function toScript(evts) {
-    const out = [];
-    for (let i = 0; i < evts.length; i++) {
-      const e = evts[i], next = evts[i + 1];
-      if (e.gap > 40 && out.length) out.push("wait " + e.gap);
-      // Collapse quick down+up into "press"
-      if (e.type === "keydown" && next && next.type === "keyup" && next.key === e.key && next.gap < 250) {
-        out.push("press " + e.key); i++;
-      } else out.push((e.type === "keydown" ? "down " : "up ") + e.key);
-    }
-    return out.join("\n");
-  }
+  // Frames that load mid-recording (or after a reload) join in.
+  browser.runtime.sendMessage({ action: "recState" }).then((r) => { recording = !!(r && r.on); }).catch(() => {});
 
   browser.runtime.onMessage.addListener((msg) => {
-    if (window !== window.top && msg.action !== "play" && msg.action !== "toggle" && msg.action !== "stop") return;
     switch (msg.action) {
-      case "record": recording = true; recEvents = []; recStart = recLast = performance.now(); return Promise.resolve({ ok: true });
-      case "stopRecord": recording = false; return Promise.resolve({ script: toScript(recEvents) });
+      case "ping": return Promise.resolve(true);
+      case "setRecording": recording = msg.on; return;
       case "play": stop(); run(msg.script); return Promise.resolve({ running: true });
       case "stop": stop(); return Promise.resolve({ running: false });
-      case "toggle": if (running) stop(); else run(msg.script); return Promise.resolve({ running });
-      case "status": return Promise.resolve({ running, recording });
+      case "status": return Promise.resolve({ running });
     }
   });
 })();

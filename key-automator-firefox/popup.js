@@ -1,8 +1,8 @@
 const $ = (id) => document.getElementById(id);
 let macros = {}, selected = "";
 
-async function tab() { return (await browser.tabs.query({ active: true, currentWindow: true }))[0]; }
-async function send(msg) { try { return await browser.tabs.sendMessage((await tab()).id, msg); } catch { return null; } }
+async function send(msg) { try { return await browser.runtime.sendMessage(msg); } catch { return null; } }
+function err(text) { $("err").textContent = text || ""; }
 
 function render() {
   $("list").innerHTML = "";
@@ -26,29 +26,35 @@ $("save").onclick = async () => {
 
 $("del").onclick = async () => { delete macros[selected]; selected = Object.keys(macros)[0] || ""; await persist(); render(); };
 
+function setRec(on) { $("rec").classList.toggle("on", on); $("rec").textContent = on ? "■ Stop recording" : "● Record"; }
+
 $("rec").onclick = async () => {
-  if ($("rec").classList.toggle("on")) {
-    $("rec").textContent = "■ Stop recording";
-    await send({ action: "record" });
-    window.close(); // hand focus back to the page so keys are captured; reopen popup to stop
+  err("");
+  if (!$("rec").classList.contains("on")) {
+    const res = await send({ action: "startRecord" });
+    if (!res || res.error) return err((res && res.error) || "Couldn't start recording.");
+    window.close(); // hand focus back to the page; reopen popup (or Alt+Shift+R) to stop
   } else {
-    $("rec").textContent = "● Record";
     const res = await send({ action: "stopRecord" });
-    if (res) $("script").value = res.script;
+    setRec(false);
+    await browser.storage.local.remove("draft");
+    if (res && res.script) $("script").value = res.script;
+    else err("No keys were captured. Click inside the page before typing.");
   }
 };
 
 $("loop").onchange = async () => {
-  await send($("loop").checked ? { action: "play", script: $("script").value } : { action: "stop" });
+  err("");
+  const res = await send($("loop").checked ? { action: "play", script: $("script").value } : { action: "stop" });
+  if (!res || res.error) { $("loop").checked = false; err((res && res.error) || "Couldn't reach the page."); }
 };
 
 (async () => {
   ({ macros = {}, selected = "" } = await browser.storage.local.get(["macros", "selected"]));
   if (!Object.keys(macros).length) { macros = { "W + Space + Shift": "hold w\npress Space\nwait 2000\npress Shift" }; selected = "W + Space + Shift"; await persist(); }
   render();
+  const { draft } = await browser.storage.local.get("draft");
+  if (draft) { $("script").value = draft; await browser.storage.local.remove("draft"); err("Recorded keys loaded. Name it and Save."); }
   const st = await send({ action: "status" });
-  if (st) {
-    $("loop").checked = st.running;
-    if (st.recording) { $("rec").classList.add("on"); $("rec").textContent = "■ Stop recording"; }
-  }
+  if (st) { $("loop").checked = st.running; setRec(st.recording); }
 })();
