@@ -33,7 +33,7 @@ $("rec").onclick = async () => {
   if (!$("rec").classList.contains("on")) {
     const res = await send({ action: "startRecord" });
     if (!res || res.error) return err((res && res.error) || "Couldn't start recording.");
-    window.close(); // hand focus back to the page; reopen popup (or Alt+Shift+R) to stop
+    window.close(); // hand focus back to the page; reopen popup (or the record shortcut) to stop
   } else {
     const res = await send({ action: "stopRecord" });
     setRec(false);
@@ -48,6 +48,12 @@ $("loop").onchange = async () => {
   const res = await send($("loop").checked ? { action: "play", script: $("script").value } : { action: "stop" });
   if (!res || res.error) { $("loop").checked = false; err((res && res.error) || "Couldn't reach the page."); }
 };
+
+// Show the shortcuts actually assigned (user may have changed them in about:addons)
+browser.commands.getAll().then((cmds) => {
+  const k = (n) => (cmds.find((c) => c.name === n) || {}).shortcut || "not set";
+  $("keys").textContent = `Loop on/off: ${k("toggle-loop")} · Record: ${k("toggle-record")}`;
+}).catch(() => {});
 
 (async () => {
   ({ macros = {}, selected = "" } = await browser.storage.local.get(["macros", "selected"]));
