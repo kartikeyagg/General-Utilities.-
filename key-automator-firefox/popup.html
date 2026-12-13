@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px system-ui, sans-serif; width: 300px; margin: 10px; }
+  h3 { margin: 0 0 8px; }
+  select, input, textarea, button { width: 100%; box-sizing: border-box; margin: 3px 0; font: inherit; }
+  textarea { height: 130px; font-family: monospace; }
+  .row { display: flex; gap: 4px; } .row > * { flex: 1; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-weight: 600; }
+  .switch { position: relative; width: 44px; height: 24px; }
+  .switch input { display: none; }
+  .slider { position: absolute; inset: 0; background: #bbb; border-radius: 24px; cursor: pointer; transition: .2s; }
+  .slider:before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  input:checked + .slider { background: #2a9d4b; } input:checked + .slider:before { transform: translateX(20px); }
+  #rec.on { background: #d33; color: #fff; }
+  small { color: #666; }
+</style>
+</head>
+<body>
+  <h3>Key Automator</h3>
+  <div class="row">
+    <select id="list"></select>
+    <button id="del" style="flex:0 0 32px">✕</button>
+  </div>
+  <input id="name" placeholder="Macro name">
+  <textarea id="script" placeholder="hold w&#10;press Space&#10;wait 2000&#10;press Shift"></textarea>
+  <div class="row">
+    <button id="rec">● Record</button>
+    <button id="save">Save</button>
+  </div>
+  <div class="toggle">
+    Loop
+    <label class="switch"><input type="checkbox" id="loop"><span class="slider"></span></label>
+  </div>
+  <small>Commands: hold, press, down, up, wait &lt;ms&gt;. Shortcut: Alt+Shift+L</small>
+  <script src="popup.js"></script>
+</body>
+</html>
