@@ -24,16 +24,24 @@ function badge(text, color) {
   if (color) browser.browserAction.setBadgeBackgroundColor({ color });
 }
 
+// Recorded events -> script. Quick taps become "press"; anything held longer
+// becomes "hold <key> <ms>" (runs in the background, like the real key).
 function toScript(evts) {
+  let t = 0;
+  const ev = evts.map((e) => ({ ...e, t: (t += e.gap) }));
   const out = [];
-  for (let i = 0; i < evts.length; i++) {
-    const e = evts[i], next = evts[i + 1];
-    if (e.gap > 40 && out.length) out.push("wait " + e.gap);
-    // Collapse a quick down+up of the same key into "press"
-    if (e.type === "keydown" && next && next.type === "keyup" && next.key === e.key && next.gap < 250) {
-      out.push("press " + e.key); i++;
-    } else out.push((e.type === "keydown" ? "down " : "up ") + e.key);
+  let last = null; // time of the previous emitted step
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i];
+    if (e.type !== "keydown") continue;
+    const upIdx = ev.findIndex((u, j) => j > i && u.type === "keyup" && u.key === e.key);
+    const dur = (upIdx === -1 ? ev[ev.length - 1].t : ev[upIdx].t) - e.t;
+    if (last !== null && e.t - last > 40) out.push("wait " + (e.t - last));
+    const quickTap = dur < 250 && upIdx === i + 1;
+    out.push(quickTap ? "press " + e.key : `hold ${e.key} ${Math.max(dur, 50)}`);
+    last = e.t;
   }
+  if (ev.length && last !== null && ev[ev.length - 1].t - last > 40) out.push("wait " + (ev[ev.length - 1].t - last));
   return out.join("\n");
 }
 

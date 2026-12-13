@@ -13,7 +13,6 @@
     arrowleft: ["ArrowLeft", "ArrowLeft", 37], arrowright: ["ArrowRight", "ArrowRight", 39]
   };
   const held = new Set();   // modifiers currently down
-  const holdTimers = {};    // keys held for the whole loop (auto-repeat)
   let running = false;
 
   function keyInfo(name) {
@@ -42,23 +41,15 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // Script format, one command per line:
-  //   hold w      -> keep w pressed for the whole loop
-  //   hold Shift 3s -> hold Shift for 3 seconds, then release (also 3000 / 3000ms / 1.5s)
-  //   press Space -> tap a key
-  //   down Shift / up Shift
-  //   wait 2000   -> milliseconds (also 2s)
+  //   hold w        -> keep w pressed for the whole loop (in the background)
+  //   hold Shift 3s -> press Shift for 3 seconds in the background, then release
+  //   press Space   -> tap a key
+  //   wait 2s       -> pause (2000 / 2000ms / 2s)
+  // Holds never block: the next line runs immediately, so held keys combine
+  // with whatever comes next (hold Shift 1s + press a = Shift+A).
   function parse(script) {
     return script.split(/\n|;/).map((l) => l.replace(/\s#.*$/, "").trim()).filter((l) => l && !l.startsWith("#"))
       .map((l) => { const [cmd, ...rest] = l.split(/\s+/); return { cmd: cmd.toLowerCase(), arg: rest.join(" ") }; });
-  }
-
-  function startHold(name) {
-    if (holdTimers[name]) return;
-    fire("keydown", name);
-    holdTimers[name] = setInterval(() => fire("keydown", name, true), 50);
-  }
-  function stopHolds() {
-    for (const name in holdTimers) { clearInterval(holdTimers[name]); fire("keyup", name); delete holdTimers[name]; }
   }
 
   // "3000" / "3000ms" -> 3000, "1.5s" -> 1500, anything else -> null
@@ -71,36 +62,46 @@
     const parts = arg.split(/\s+/), dur = parts.length > 1 ? ms(parts[parts.length - 1]) : null;
     return { key: dur === null ? arg : parts.slice(0, -1).join(" "), dur };
   }
-  async function timedHold(name, dur) {
+
+  // Background holds: key -> { timer, end }. Auto-repeats keydown like a real held key.
+  const holds = {};
+  function startHold(name, dur) {
+    const end = dur === null ? Infinity : Date.now() + dur;
+    if (holds[name]) { holds[name].end = Math.max(holds[name].end, end); return; } // already held: extend
     fire("keydown", name);
-    const end = Date.now() + dur;
-    while (running && Date.now() < end) { await sleep(Math.min(50, end - Date.now())); if (running && Date.now() < end) fire("keydown", name, true); }
-    fire("keyup", name);
+    holds[name] = { end, timer: setInterval(() => {
+      if (Date.now() >= holds[name].end) releaseHold(name); else fire("keydown", name, true);
+    }, 50) };
+  }
+  function releaseHold(name) {
+    if (!holds[name]) return;
+    clearInterval(holds[name].timer); delete holds[name]; fire("keyup", name);
   }
 
+  let gen = 0; // each run gets an id so an old loop can't keep going after a restart
   async function run(script) {
     const steps = parse(script);
     if (!steps.length) return;
+    const my = ++gen;
     running = true;
-    const isTimed = (s) => s.cmd === "hold" && holdArgs(s.arg).dur !== null;
-    steps.filter((s) => s.cmd === "hold" && !isTimed(s)).forEach((s) => startHold(s.arg));
-    const body = steps.filter((s) => s.cmd !== "hold" || isTimed(s));
-    while (running) {
+    const isLoopHold = (s) => s.cmd === "hold" && holdArgs(s.arg).dur === null;
+    steps.filter(isLoopHold).forEach((s) => startHold(s.arg, null));
+    const body = steps.filter((s) => !isLoopHold(s));
+    const alive = () => running && gen === my;
+    while (alive()) {
       if (!body.length) { await sleep(100); continue; }
       for (const s of body) {
-        if (!running) break;
+        if (!alive()) break;
         if (s.cmd === "press") { fire("keydown", s.arg); await sleep(30); fire("keyup", s.arg); }
-        else if (s.cmd === "down") fire("keydown", s.arg);
-        else if (s.cmd === "up") fire("keyup", s.arg);
         else if (s.cmd === "wait") await sleep(ms(s.arg) || 0);
-        else if (s.cmd === "hold") { const h = holdArgs(s.arg); await timedHold(h.key, h.dur); }
+        else if (s.cmd === "hold") { const h = holdArgs(s.arg); startHold(h.key, h.dur); }
         await sleep(10);
       }
     }
   }
   function stop() {
-    running = false;
-    stopHolds();
+    running = false; gen++;
+    Object.keys(holds).forEach(releaseHold);
     [...held].forEach((k) => fire("keyup", k));
   }
 
