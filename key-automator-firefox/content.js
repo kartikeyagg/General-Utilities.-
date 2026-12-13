@@ -67,15 +67,21 @@
   const holds = {};
   function startHold(name, dur) {
     const end = dur === null ? Infinity : Date.now() + dur;
-    if (holds[name]) { holds[name].end = Math.max(holds[name].end, end); return; } // already held: extend
-    fire("keydown", name);
-    holds[name] = { end, timer: setInterval(() => {
-      if (Date.now() >= holds[name].end) releaseHold(name); else fire("keydown", name, true);
-    }, 50) };
+    const h = holds[name];
+    if (h && h.end >= end) return;           // already held at least that long
+    if (!h) {
+      fire("keydown", name);
+      holds[name] = { end, timer: setInterval(() => fire("keydown", name, true), 50) }; // auto-repeat
+    }
+    const cur = holds[name];
+    cur.end = end;
+    clearTimeout(cur.release);
+    if (end !== Infinity) cur.release = setTimeout(() => releaseHold(name), end - Date.now()); // exact release time
   }
   function releaseHold(name) {
-    if (!holds[name]) return;
-    clearInterval(holds[name].timer); delete holds[name]; fire("keyup", name);
+    const h = holds[name];
+    if (!h) return;
+    clearInterval(h.timer); clearTimeout(h.release); delete holds[name]; fire("keyup", name);
   }
 
   let gen = 0; // each run gets an id so an old loop can't keep going after a restart

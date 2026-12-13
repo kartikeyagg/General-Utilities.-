@@ -53,6 +53,15 @@ wait 3s         # add a wait if you want the script to pause
 ```
 **Looping:** there is no delay between lines, and none between the last line and the first — the next round starts instantly. `hold w` (no time) stays down across rounds. Add `wait` at the end if you want a gap. A `press` takes ~30 ms (key down → key up).
 
+Example — always hold W; Space, 350 ms, Shift for 560 ms, repeat:
+```
+hold w
+press Space
+wait 350ms
+hold Shift 560ms
+wait 560ms
+```
+
 Recording produces the same format: quick taps become `press`, longer presses become `hold <key> <ms>`.
 
 ## Limitation
