@@ -51,6 +51,8 @@ hold Shift 1s   # Shift down for 1s, in parallel
 press a         # sent as Shift+A (while w is still held)
 wait 3s         # add a wait if you want the script to pause
 ```
+**Looping:** there is no delay between lines, and none between the last line and the first — the next round starts instantly. `hold w` (no time) stays down across rounds. Add `wait` at the end if you want a gap. A `press` takes ~30 ms (key down → key up).
+
 Recording produces the same format: quick taps become `press`, longer presses become `hold <key> <ms>`.
 
 ## Limitation

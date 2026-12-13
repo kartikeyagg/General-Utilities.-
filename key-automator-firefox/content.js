@@ -90,13 +90,16 @@
     const alive = () => running && gen === my;
     while (alive()) {
       if (!body.length) { await sleep(100); continue; }
+      // No delay between lines or between the last line and the first.
+      let tookTime = false;
       for (const s of body) {
         if (!alive()) break;
-        if (s.cmd === "press") { fire("keydown", s.arg); await sleep(30); fire("keyup", s.arg); }
-        else if (s.cmd === "wait") await sleep(ms(s.arg) || 0);
+        if (s.cmd === "press") { fire("keydown", s.arg); await sleep(30); fire("keyup", s.arg); tookTime = true; }
+        else if (s.cmd === "wait") { const t = ms(s.arg) || 0; if (t > 0) { await sleep(t); tookTime = true; } }
         else if (s.cmd === "hold") { const h = holdArgs(s.arg); startHold(h.key, h.dur); }
-        await sleep(10);
       }
+      // A round with only holds takes zero time: idle briefly so the page doesn't freeze.
+      if (!tookTime) await sleep(50);
     }
   }
   function stop() {
