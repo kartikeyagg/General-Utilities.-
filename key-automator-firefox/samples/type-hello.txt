@@ -1,0 +1,8 @@
+# Types "hello" then Enter, every 2 seconds.
+press h
+press e
+press l
+press l
+press o
+press Enter
+wait 2s

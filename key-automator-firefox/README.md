@@ -2,9 +2,32 @@
 
 Record key combinations and loop them with a toggle.
 
-## Install
-1. Firefox → `about:debugging#/runtime/this-firefox`
-2. **Load Temporary Add-on** → pick `manifest.json` in this folder.
+## Install in Firefox
+
+**Quick (temporary, removed when Firefox closes):**
+1. Type `about:debugging#/runtime/this-firefox` in the address bar.
+2. Click **Load Temporary Add-on…** → select `manifest.json` in this folder.
+3. The Key Automator icon appears in the toolbar (if not, click the puzzle-piece 🧩 icon and pin it).
+4. After editing the code, click **Reload** on the same page.
+
+**Permanent:** regular Firefox only installs Mozilla-signed add-ons.
+- Sign it yourself (free, unlisted): get API keys at addons.mozilla.org → *Developer Hub → Manage API Keys*, then
+  `npx web-ext sign --channel=unlisted --api-key=<JWT issuer> --api-secret=<JWT secret>` in this folder.
+  Install the resulting `.xpi` via `about:addons` → ⚙️ → **Install Add-on From File…**
+- Or use Firefox Developer Edition / Nightly: set `xpinstall.signatures.required` to `false` in `about:config`,
+  zip the folder contents (`zip -r key-automator.xpi . -x 'samples/*'`) and install the `.xpi` the same way.
+
+## Sample scripts
+
+Ready-made scripts are in [`samples/`](samples/). Paste one into the popup, name it, **Save**, then flip **Loop**.
+
+| File | What it does |
+|---|---|
+| [`walk-jump-sprint.txt`](samples/walk-jump-sprint.txt) | Holds W forever, jumps, sprints with Shift for 560 ms, repeats |
+| [`type-hello.txt`](samples/type-hello.txt) | Types `hello` + Enter every 2 s |
+| [`key-tester.html`](samples/key-tester.html) | Test page: open it in Firefox to see which keys the macro sends and holds |
+
+To try it: open `samples/key-tester.html` in Firefox (drag the file into a tab), click the page, start a loop and watch the log.
 
 ## Use
 - Click the toolbar icon.

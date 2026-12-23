@@ -1,0 +1,7 @@
+# Walk forward forever, jump, then sprint for a bit. Loops instantly.
+hold w            # W stays down across every loop round
+press Space       # jump
+wait 350ms
+hold Shift 560ms  # sprint (Shift held in parallel with W)
+wait 560ms        # pause until Shift is released
+wait 1s           # gap before the next round
